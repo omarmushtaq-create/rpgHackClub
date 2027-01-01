@@ -2,7 +2,13 @@
 from rich.panel import Panel
 from random import randint
 from pyprobs import Probability as pr
+from sys import exit
 import gameData
+
+
+def playerDeath() -> None:
+    gameData.console.print(Panel("You died!", border_style="black"))
+    exit(0)
 
 
 def calculateMonsHealth(level: int) -> int:
@@ -96,10 +102,13 @@ def monsRoom(level: int) -> None:
     runChancemult = (0.009 / (level/10)) + 1
 
     gameData.console.print(
-        Panel(f"Health: [green]{gameData.playerHealth}\n[white]You find a [red]monster!\n[white]Monster Health [bold blue]{monsHealth} \n[white]What will you do?", border_style="red"))
+        Panel(f"Health: [green]{abs(gameData.playerHealth)}/{gameData.playerMaxHealth}\n[white]You find a [red]monster!\n[white]Monster Health [bold blue]{monsHealth} \n[white]What will you do?", border_style="red"))
 
     # Checks if monster is dead, if not run a turn
     while monsHealth >= 0:
+        # Checks if player has died
+        if gameData.playerHealth <= 0:
+            playerDeath()
         monsDamage, attackType = calculateMonsDamage(level)
 
         # Gets player input
@@ -121,12 +130,15 @@ def monsRoom(level: int) -> None:
                 else:
                     # Player takes damage from monster
                     gameData.playerHealth -= monsDamage
+
                     gameData.console.print(
                         f"The monster did a {"[italic black bold]" if attackType == "weak" else "[white bold]" if attackType == "normal" else "[u red bold]"}{attackType} attack")
                 # Monster takes damage from the player
                 monsHealth -= gameData.playerDamage
+                if monsHealth == 0:
+                    break
                 gameData.console.print(Panel(
-                    f"Health: [bold green]{gameData.playerHealth} \n[white]You deal [bold red]{gameData.playerDamage} damage [white]and the monster now has [bold blue]{monsHealth} health", border_style="red"))
+                    f"Health: [bold green]{abs(gameData.playerHealth)}/{gameData.playerMaxHealth} \n[white]You deal [bold red]{gameData.playerDamage} damage [white]and the monster now has [bold blue]{abs(monsHealth)} health", border_style="red"))
 
             # If the player defends take no damage this turn and half the next
             case "2":
@@ -148,7 +160,7 @@ def monsRoom(level: int) -> None:
                         f"The monster did a {"[italic black bold]" if attackType == "weak" else "[white bold]" if attackType == "normal" else "[u red bold]"} {attackType} [not u]attack [#3a1791 not u]... but you took half damage!")
 
                 gameData.console.print(Panel(
-                    f"Health: [bold green]{gameData.playerHealth}", border_style="red"))
+                    f"Health: [bold green]{abs(gameData.playerHealth)}/{gameData.playerMaxHealth}", border_style="red"))
             # If the player runs
             case "3":
 
@@ -164,4 +176,4 @@ def monsRoom(level: int) -> None:
     goldEarned = randint(10, 30) + level * 3
     gameData.playerGold += goldEarned
     gameData.console.print(Panel(
-        f"You have defeated the monster! You now have [bold green]{gameData.playerHealth} health left [white not bold]and have earned [yellow bold]{goldEarned} gold", border_style="#34cfb7"))
+        f"You have defeated the monster! You now have [bold green]{gameData.playerHealth}/{gameData.playerMaxHealth} health left [white not bold]and have earned [yellow bold]{goldEarned} gold", border_style="#34cfb7"))
